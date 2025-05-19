@@ -17,8 +17,11 @@ export default function LoginScreen() {
   const[loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
+  if(!email || !password){
+    showAlert('Warning:','Please Fill Required Fields!');return;
+  }
     if(handleLogin){
-      setLoading(false);
+      setLoading(true);
      }
   const userData = {
       email: email,

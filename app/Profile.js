@@ -1,15 +1,26 @@
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import {View, Text, TextInput, TouchableOpacity, StyleSheet, Pressable,ActivityIndicator,Modal} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
 import {getItem, removeItem } from '../utils/storage';
 import { showAlert } from '@/utils/showAlert';
 import { useRouter } from 'expo-router';
+import { goBack } from 'expo-router/build/global-state/routing';
+import { endAsyncEvent } from 'react-native/Libraries/Performance/Systrace';
 
 export default function ProfileScreen() {
   const [user, setUser] = useState(null);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [modalVisible2,setModalVisible2] = useState(false);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const [username, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPassword0,setShowPassword0] = useState(false);
+  const [focused, setFocused] = useState(null);
   
   useEffect(() => {
   const fetchProfile = async () => {
@@ -20,7 +31,8 @@ export default function ProfileScreen() {
       });
   const data = await response.json();
     setUser(data[0]);
-    // console.log(data.username);
+    setFullName(data[0].username); // pre-fill input
+    setEmail(data[0].email);       // pre-fill input
     setLoading(false);
     } catch (err) {
       console.log('Profile fetch error:', err);
@@ -28,6 +40,70 @@ export default function ProfileScreen() {
   };
     fetchProfile();
 },[]);
+
+const handleTempProfileUdate = async () => {
+  setModalVisible(true);
+};
+const handleProfileUpdate = async () => {
+const token = await getItem('token'); 
+const response = await fetch('http://127.0.0.1:3000/api/UpdateProfile', {
+    method: 'PUT',
+    headers: {
+  'Content-Type': 'application/json',
+  Authorization: token
+},
+body: JSON.stringify({email,username}),
+  });
+const result = await response.json();
+  if (response.ok) {
+    showAlert('Success', 'Profile Update!'); 
+    // router.push(goBack); 
+    setModalVisible(false);
+  } else {
+    // Handle error
+    showAlert('Failed:',result.message);return;
+  }
+};
+// .........profileupdate handle ends.......................
+const handleTempUpdatePassword = async() =>{
+setModalVisible2(true);
+}
+
+const handleUpdatePassword = async () =>{
+  const isValidPassword = (pwd) =>/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{5,}$/.test(pwd);
+  if (!password || !confirmPassword) {
+    showAlert('Error', 'All fields are required');return;
+ }
+  if (!isValidPassword(password)) {
+    showAlert('Weak Password', 'Password must have 5 characters, with atleast(1 capital & 1 small)letter & 1 number and 1 sign');return;
+  }
+if (password !== confirmPassword) {
+    showAlert('Mismatch', 'Passwords do not match');return;
+}
+  const res = await fetch('http://127.0.0.1:3000/api/newPassword', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({email,password }),
+});
+ const data = await res.json();
+if (!res.ok) throw new Error(data.message || 'Something went wrong');
+   showAlert('Success', 'Password has been reset');
+  setModalVisible2(false);
+};
+
+
+  const paswordValue=(value)=>{
+    setPassword(value);
+  };
+
+  const emailValue =(value)=>{
+    setEmail(value);
+  }
+  const getInputStyle = (inputName) => ({
+    ...styles.input,
+    borderColor: focused === inputName ? '#f5dd90' : '#2c2c2c'
+  });
+
   if (loading) return <ActivityIndicator size="large" style={{ flex: 1 }} />;
   
   const handleLogout = async () => {
@@ -37,26 +113,118 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.profileHeader}>
-        <Ionicons name="person-circle-outline" size={100} color="#f5dd90" />
-        <Text style={styles.username}>{user?.username|| 'User'}</Text>
-        <Text style={styles.email}>{user?.email || 'user@example.com'}</Text>
-      </View>
+    <View style={styles.profileHeader}>
+    <Ionicons name="person-circle-outline" size={100} color="#f5dd90" />
+    <Text style={styles.username}>{user?.username|| 'User'}</Text>
+    <Text style={styles.email}>{user?.email || 'user@example.com'}</Text>
+    </View>
+    <View style={styles.profileDetails}>
+    <Text style={styles.profileItem}>Full Name: {user?.username}</Text>
+    <Text style={styles.profileItem}>Email: {user?.email}</Text>
+    <TouchableOpacity
+      style={styles.editButton}
+      onPress={handleTempProfileUdate}>
+    <Text style={styles.editButtonText}>Edit Profile</Text>
+    </TouchableOpacity>
+    </View>
+{/* ..............modal begins(update profile modal)........................ */}
+    <Modal
+      transparent={true}
+      animationType="slide"
+      visible={modalVisible}
+      onRequestClose={() => {
+      showAlert('Modal has been closed.');
+      setModalVisible(!modalVisible);}}> 
+    <View style={styles.container}>
+    <Text style={styles.logo}>
+    <Text style={{ fontWeight: 'bold', fontStyle: 'italic' }}>Crime Report</Text><Text style={styles.logoSub}> App</Text></Text>
+    <Text style={styles.subtitle}>Update Profile</Text>
+    <View style={styles.form}>
+    <TextInput
+      style={getInputStyle('fullName')}
+      placeholder="UserName"
+      placeholderTextColor="#777"
+      onChangeText={setFullName}
+      value={username}
+      onFocus={() => setFocused('fullName')}
+      onBlur={() => setFocused(null)}/>
+    <TextInput
+      style={getInputStyle('email')}
+      placeholder="Email"
+      placeholderTextColor="#777"
+      onChangeText={setEmail}
+      value={email}
+      keyboardType="email"
+      onFocus={() => setFocused('email')}
+      onBlur={() => setFocused(null)}/>
+    <TouchableOpacity  
+      onPress={handleProfileUpdate}
+      style={styles.button}>
+    <Text style={styles.buttonText}>Save</Text>
+    </TouchableOpacity>
+    <TouchableOpacity onPress={handleTempUpdatePassword} style={styles.backButton}>
+    <Text style={styles.backText}>Update Password</Text>
+    </TouchableOpacity>
+    </View>
+    </View>
+    </Modal>
+    {/* ...........................update password modal start................ */}
+    <Modal
+      transparent={true}
+      animationType="slide"
+      visible={modalVisible2}
+      onRequestClose={() => {
+      showAlert('Modal has been closed.');
+      setModalVisible2(!modalVisible2);}}> 
+    
+     <View style={styles.container}>
+    <Text style={styles.logo}>Crime Report<Text style={styles.logoSub}> App</Text></Text>
+    <Text style={styles.subtitle}>Enter your new password</Text>
+    <View style={styles.form}>
+    <View style={{position: 'relative'}} >
+    <TextInput
+      style={styles.input}
+      placeholder="New Password"
+      placeholderTextColor="#777"
+      secureTextEntry={!showPassword0}
+      value={password}
+      onChangeText={paswordValue}/>
+    <Pressable
+      onPress={() => setShowPassword0(!showPassword0)}
+      style={styles.eyeIcon}>
+    <Ionicons
+      name={showPassword0 ? 'eye-off-outline' : 'eye-outline'}
+      size={22}
+      color="#fff"/>
+    </Pressable>
+    </View>
+    <View style={{position: 'relative'}}>
+    <TextInput
+      style={styles.input}
+      placeholder="Confirm Password"
+      placeholderTextColor="#777"
+      secureTextEntry={!showPassword}
+      value={confirmPassword}
+      onChangeText={setConfirmPassword}/>
+    <Pressable
+      onPress={() => setShowPassword(!showPassword)}
+      style={styles.eyeIcon}>
+    <Ionicons
+      name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+      size={22}
+      color="#fff"/>
+    </Pressable>
+    </View>
+    <TouchableOpacity style={styles.button} onPress={handleUpdatePassword}>
+    <Text style={styles.buttonText}>Save</Text>
+    </TouchableOpacity>
+    </View>
+    </View>
+    </Modal>
 
-      <View style={styles.profileDetails}>
-        <Text style={styles.profileItem}>Full Name: {user?.username}</Text>
-        <Text style={styles.profileItem}>Email: {user?.email}</Text>
-        <TouchableOpacity
-          style={styles.editButton}
-          onPress={() => router.push('/updateProfile')} // Navigate to edit profile screen
-        >
-          <Text style={styles.editButtonText}>Edit Profile</Text>
-        </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-        <Text style={styles.logoutText}>Logout</Text>
-      </TouchableOpacity>
+    <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+    <Text style={styles.logoutText}>Logout</Text>
+    </TouchableOpacity>
     </View>
   );
 }
@@ -113,5 +281,69 @@ const styles = StyleSheet.create({
     color: '#fff',
     textAlign: 'center',
     fontWeight: 'bold',
+  },
+   logo: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: 'red',
+    textAlign: 'center',
+  },
+  logoSub: {
+    color: 'blue',
+  },
+  subtitle: {
+    textAlign: 'center',
+    color: '#888',
+    marginVertical: 16,
+    fontSize: 14,
+  },
+  form: {
+    width: '100%',
+    maxWidth: 400,
+  },
+  input: {
+    backgroundColor: '#1a1a1a',
+    color: '#fff',
+    borderRadius: 10,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#2c2c2c',
+  },
+  button: {
+    backgroundColor: '#f5dd90',
+    padding: 14,
+    borderRadius: 10,
+    marginTop: 8,
+  },
+  buttonText: {
+    textAlign: 'center',
+    fontWeight: 'bold',
+    color: '#000',
+  },
+  backButton: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end', // Align it to the right (your left)
+    paddingVertical: 6,
+  },
+  backText: {
+    fontSize: 16,
+    color: '#f5dd90',
+    marginLeft: 10,
+  },
+  buttonClose : {
+    fontSize: 16,
+    color: '#f5dd90',
+    marginLeft: 15,
+  },
+  textStyle :{
+    color: 'fff'
+  },
+  eyeIcon: {
+    position: 'absolute',
+    right: 12,
+    top: 16,
   },
 });

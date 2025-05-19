@@ -10,6 +10,7 @@ export default function updateProfile() {
    const [user, setUser] = useState('');
   const [username, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [originalEmail, setOriginalEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [focused, setFocused] = useState(null);
