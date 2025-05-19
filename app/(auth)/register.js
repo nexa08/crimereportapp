@@ -29,7 +29,7 @@ const isValidPassword = (pwd) =>/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{5
     showAlert('Weak Password', 'Password must have 5 characters, with atleast(1 capital & 1 small)letter & 1 number and 1 sign');return;
   }
   // Send data to backend (Node.js API)
-  const response = await fetch('http://192.168.17.158:3000/api/register', {
+  const response = await fetch('http://127.0.0.1:3000/api/register', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -43,7 +43,7 @@ if(response){
 }
   if (response.ok) {
     // Registration successful
-    // showAlert('Success', 'Account created!'); 
+    showAlert('Success', 'Account created!'); 
     router.push('/'); // Redirect after successful registration 
   } else {
     // Handle error
@@ -67,7 +67,7 @@ if(response){
       <View style={styles.form}>
         <TextInput
           style={getInputStyle('fullName')}
-          placeholder="Full Name"
+          placeholder="UserName"
           placeholderTextColor="#777"
           onChangeText={setFullName}
           value={username}

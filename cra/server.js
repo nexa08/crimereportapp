@@ -19,5 +19,5 @@ app.get('/', (req, res) => {
 });
 
 app.listen(port, () => {
-  console.log(`Server is live at http://192.168.17.158:${port}`);
+  console.log(`Server is live at http://127.0.0.1:${port}`);
 });

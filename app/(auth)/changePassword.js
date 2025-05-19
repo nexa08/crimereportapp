@@ -24,7 +24,7 @@ if (!email) {
 return;
     }
 try {
-  const response = await fetch('http://192.168.102.158:3000/api/sendOTP', {
+  const response = await fetch('http://127.0.0.1:3000/api/sendOTP', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email }),
@@ -47,7 +47,7 @@ if (!otp) {
    showAlert('Error', 'please enter otp to verify');return;
 }  
 try {
-  const response = await fetch('http://192.168.102.158:3000/api/verifyOTP', {
+  const response = await fetch('http://127.0.0.1:3000/api/verifyOTP', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ otp,email}),
@@ -76,7 +76,7 @@ if (response.ok) {
 if (password !== confirmPassword) {
     showAlert('Mismatch', 'Passwords do not match');return;
 }
-  const res = await fetch('http://192.168.102.158:3000/api/newPassword', {
+  const res = await fetch('http://127.0.0.1:3000/api/newPassword', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({email,password }),

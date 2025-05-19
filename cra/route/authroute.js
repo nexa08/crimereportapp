@@ -36,7 +36,7 @@ router.post('/login', async (req, res) => {
     if (!match) return res.status(401).json({ message: 'Invalid credentials' });
 
     const token = jwt.sign({ id: user.id, email: user.email}, process.env.JWT_SECRET, { expiresIn: '2h' });
-    res.json({ token, user: { id: user.id, username: user.username, email : user.email }});
+    res.json({ token, user: { id: user.id, username: user.username, email : user.email, password : user.password }});
   } catch (err) {
     res.status(500).json({ message: 'Login error' });
   }
@@ -110,10 +110,28 @@ router.post('/newPassword', async (req, res) => {
   }
 });
 
+//Profile Update
+router.post('/UpdateProfile', async(req,res)=>{
+    const { username, email, password, OldEmail } = req.body;
+  // if (!username || !email || !password) return res.status(400).json({ message: 'All fields required' });
+  // const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+  try {
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const query = 'UPDATE users SET username = ?, email = ?, password = ? WHERE email = ?';
+    await pool.query(query, [username, email, hashedPassword, OldEmail]);
+    res.status(201).json({ message: 'User registered successfully' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Failed to register, try again' });
+  }
+
+});
+
 // Protected route example
 router.get('/tab', verifyToken, (req, res) => {
   res.json({ message: `Welcome, user ${req.user.username}` });
 });
+ 
 
 // Get user profile
 router.get('/Profile', verifyToken, async (req, res) => {

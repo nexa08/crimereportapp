@@ -2,9 +2,12 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { showAlert } from '@/utils/showAlert';
+import { Alert } from 'react-native';
 import { Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {  saveItem} from '../../utils/storage';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+ 
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -15,14 +18,14 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if(handleLogin){
-      setLoading(true);
+      setLoading(false);
      }
   const userData = {
       email: email,
       password: password,
     };
   
-    const response = await fetch('http://192.168.17.158:3000/api/login', {
+    const response = await fetch('http://127.0.0.1:3000/api/login', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -37,7 +40,7 @@ export default function LoginScreen() {
     const token =result.token;
     if (response.ok) {
     await saveItem('token',token);  // Store JWT token
-    // showAlert('Success', 'welcome!');
+   showAlert('Success', 'welcome!');
      router.push('/(tabs)'); // Redirect to dashboard     
     } else {
     showAlert('Error', result.message || 'Login failed.');

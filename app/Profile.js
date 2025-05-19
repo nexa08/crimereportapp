@@ -10,11 +10,12 @@ export default function ProfileScreen() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  
   useEffect(() => {
   const fetchProfile = async () => {
     try {
   const token = await getItem('token'); 
-  const response = await fetch('http://192.168.17.158:3000/api/Profile', {
+  const response = await fetch('http://127.0.0.1:3000/api/Profile', {
     headers: { Authorization: token }
       });
   const data = await response.json();
