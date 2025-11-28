@@ -2,7 +2,7 @@
   "expo": {
     "name": "CrimeReportApp",
     "slug": "CrimeReportApp",
-    "owner": "pmp",
+    "owner": "nkote",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -15,9 +15,15 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#ffffff"
-      }
+      },
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
+      ],
+      "package": "com.nkote.cra"
     },
     "web": {
       "bundler": "metro",
@@ -38,6 +44,14 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "26909a84-b602-478e-8eb3-c4295c63dd68"
+      }
     }
   }
 }

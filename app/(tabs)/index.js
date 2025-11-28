@@ -1,77 +1,207 @@
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import React, { useEffect, useState, useRef } from 'react';
+import {View,Text,StyleSheet,TouchableOpacity,Dimensions,Animated,Easing,} from 'react-native';
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FontAwesome5, MaterialIcons } from '@expo/vector-icons';
-
-const features = [
-  {
-    name: 'Report Crime',
-    icon: <MaterialIcons name="message" size={24} color="red" />,
-    route: 'reportCrime',
-  },
-  {
-    name: 'Feedback',
-    icon: <MaterialIcons name="assessment" size={24} color="red" />,
-    route: 'reportFeedback',
-  },
-  {
-    name: 'My Profile',
-    icon: <FontAwesome5 name="user" size={24} color="red" />,
-    route: 'Profile',
-  },
-  {
-    name: 'Notifications',
-    icon: <FontAwesome5 name="bell" size={24} color="red" />,
-    route: 'notification',
-  },
-];
+import SessionGuard from '@/utils/session';
+import { BASE_URL } from '@/utils/config';
+import BellWithBadge from '../bellbadge';
+import { getItem,removeItem} from '../../utils/storage';
 
 export default function Landing() {
   const router = useRouter();
   const { width, height } = Dimensions.get('window');
-  const usableHeight = height - 100;
-  const boxSize = (usableHeight - 60) / 2;
+  const usableHeight = height - 120;
+  const boxSize = (usableHeight - 130) / 2;
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const slideAnim = useRef(new Animated.Value(-250)).current;
+  const [unreadCount, setUnreadCount] = useState(0);
+  
+   useEffect(() => {
+    const fetchUnreadCount = async () => {
+      try {
+        const token = await getItem('token');
+        const res = await fetch(`${BASE_URL}/api/notification`, {
+          method: 'GET',
+          headers: { Authorization: token },
+        });
+        const data = await res.json();
+      const unread = data.filter(n => n.is_read == 0).length;
+        setUnreadCount(unread);
+      } catch (e) {
+        console.error('Fetch failed:', e);
+      }
+    };
+  
+    fetchUnreadCount();
+  }, []);
+  
+  const toggleDrawer = () => {
+    if (drawerOpen) {
+      Animated.timing(slideAnim, {
+        toValue: -250,
+        duration: 300,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: false,
+      }).start(() => setDrawerOpen(false));
+    } else {
+      setDrawerOpen(true);
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 300,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: false,
+      }).start();
+    }
+  };
+
+  const handleLogout = async () => {
+    await removeItem('token');
+    router.replace('/(auth)');
+  };
 
   useEffect(() => {
     const checkAuth = async () => {
-      const token = await AsyncStorage.getItem('token');
+      const token = await getItem('token');
       if (!token) {
-        router.replace('/(auth)'); // Redirect if no token
+        router.replace('/(auth)');
       }
-      // Optional: Add backend verification for the token if needed
     };
     checkAuth();
   }, []);
 
+  const mainFeatures = [
+    {
+      name: 'Report Crime',
+      icon: <MaterialIcons name="edit" size={24} color="red" />,
+      route: 'reportCrime',
+    },
+    {
+      name: 'Review Report',
+      icon: <FontAwesome5 name="clipboard" size={24} color="red" />,
+      route: 'reportedcrime',
+    },
+   {
+      name: 'Notifications',
+      icon: <BellWithBadge count={unreadCount} />,
+      route: 'notification',
+    },
+    {
+      name: 'Report Feedback',
+      icon: <FontAwesome5 name="folder-open" size={24} color="red" />,
+      route: 'reportFeedback',
+    },
+  ];
+
+  const drawerItems = [
+    {
+      name: 'Report Crime',
+      icon: <MaterialIcons name="edit" size={24} color="red" />,
+      route: 'reportCrime',
+    },
+        {
+      name: 'Review Report',
+      icon: <FontAwesome5 name="clipboard" size={24} color="red" />,
+      route: 'reportedcrime',
+    },
+    {
+      name: 'Report Feedback',
+      icon: <FontAwesome5 name="folder-open" size={24} color="red" />,
+      route: 'reportFeedback',
+    },
+    {
+      name: 'Complaints',
+      icon: <MaterialIcons name="mail" size={24} color="red" />,
+      route: 'contactUs',
+    },
+       {
+          name: 'Notifications',
+          icon: <BellWithBadge count={unreadCount} />,
+          route: 'notification',
+        },
+         {
+      name: 'My Profile',
+      icon: <FontAwesome5 name="user" size={24} color="red" />,
+      route: 'Profile',
+    },
+  ];
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>
-        Crime Report<Text style={styles.titleSub}> App</Text>
-      </Text>
-      <View style={styles.grid}>
-        {features.map((item, index) => (
-          <TouchableOpacity
-            key={item.name}
-            style={[
-              styles.card,
-              {
-                width: width / 2 - 20,
-                height: boxSize,
-                marginRight: index % 2 === 0 ? 10 : 0,
-                marginBottom: 20,
-              },
-            ]}
-            onPress={() => router.push(item.route)}
-          >
-            {item.icon}
-            <Text style={styles.label}>{item.name}</Text>
+    <SessionGuard>
+      <View style={styles.container}>
+        {drawerOpen && (
+          <TouchableOpacity style={styles.backdrop} onPress={toggleDrawer} />
+        )}
+
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity onPress={toggleDrawer}>
+            <MaterialIcons name="menu" size={28} color="white" />
           </TouchableOpacity>
-        ))}
+          <TouchableOpacity onPress={() => router.push('Profile')}>
+            <FontAwesome5 name="user-circle" size={28} color="white" />
+          </TouchableOpacity>
+        </View>
+
+        {/* App Title */}
+        <Text style={styles.title}>
+          Crime Report<Text style={styles.titleSub}> App</Text>
+        </Text>
+
+        {/* Grid */}
+        <View style={styles.grid}>
+          {mainFeatures.map((item, index) => (
+            <TouchableOpacity
+              key={item.name}
+              style={[
+                styles.card,
+                {
+                  width: width / 2 - 20,
+                  height: boxSize,
+                  marginRight: index % 2 === 0 ? 10 : 0,
+                  marginBottom: 20,
+                },
+              ]}
+              onPress={() => router.push(item.route)}
+            >
+              {item.icon}
+              <Text style={styles.label}>{item.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Side Drawer */}
+        <Animated.View style={[styles.drawer, { left: slideAnim }]}>
+          <View style={styles.drawerTop}>
+            <Text style={styles.drawerHeader}>Menu</Text>
+            <TouchableOpacity onPress={toggleDrawer}>
+              <MaterialIcons name="close" size={26} color="white" />
+            </TouchableOpacity>
+          </View>
+
+          {drawerItems.map((item) => (
+            <TouchableOpacity
+              key={item.name}
+              style={styles.drawerCard}
+              onPress={() => {
+                router.push(item.route);
+                toggleDrawer();
+              }}
+            >
+              {item.icon}
+              <Text style={styles.drawerLabel}>{item.name}</Text>
+            </TouchableOpacity>
+          ))}
+
+          <TouchableOpacity style={styles.drawerCard} onPress={handleLogout}>
+            <MaterialIcons name="logout" size={24} color="red" />
+            <Text style={styles.drawerLabel}>Logout</Text>
+          </TouchableOpacity>
+        </Animated.View>
       </View>
-    </View>
+    </SessionGuard>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {
@@ -80,19 +210,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingTop: 40,
   },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  welcome: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '600',
+  },
   title: {
-    fontSize: 28,
+    fontSize: 24,
     color: 'red',
     fontWeight: 'bold',
     textAlign: 'center',
-    marginBottom: 20,
+    marginVertical: 20,
   },
   titleSub: {
-    fontSize: 28,
+    fontSize: 24,
     color: 'blue',
     fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 20,
   },
   grid: {
     flexDirection: 'row',
@@ -115,5 +253,48 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: 'darkblue',
     textAlign: 'center',
+  },
+  drawer: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 250,
+    backgroundColor: '#1a1a1a',
+    padding: 20,
+    zIndex: 999,
+  },
+  drawerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  drawerHeader: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  drawerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f5dd90',
+    borderRadius: 15,
+    padding: 10,
+    marginBottom: 15,
+  },
+  drawerLabel: {
+    marginLeft: 10,
+    fontWeight: '600',
+    color: 'darkblue',
+    fontSize: 16,
+  },
+  backdrop: {
+    position: 'absolute',
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 998,
   },
 });

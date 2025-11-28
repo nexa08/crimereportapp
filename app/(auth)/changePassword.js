@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert, StyleSheet, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter} from 'expo-router';
-import { goBack } from 'expo-router/build/global-state/routing';
 import { showAlert } from '@/utils/showAlert';
 import { Pressable } from 'react-native';
+import { BASE_URL } from '@/utils/config';
+import { triggerLocalNotification } from '@/utils/notifications';
 
 export default function ChangePasswordScreen() {
   const [email, setEmail] = useState('');
@@ -20,47 +21,47 @@ export default function ChangePasswordScreen() {
 //sendOTP handle
   const handleSendOTP = async () => {
 if (!email) {
-      showAlert('Error', 'Please enter your email.');
+      triggerLocalNotification('Error', 'Please enter your email.');
 return;
     }
 try {
-  const response = await fetch('http://127.0.0.1:3000/api/sendOTP', {
+  const response = await fetch(`${BASE_URL}/api/sendOTP`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email }),
 });
   const result = await response.json();
 if (response.ok) {
-    showAlert('Success', 'OTP sent, visit your email.'); 
+    triggerLocalNotification('Success', 'OTP sent, visit your email.'); 
     setModalVisible1(true);             
 } else {
-    showAlert('Error', result.message || 'Failed to send OTP');
+    triggerLocalNotification('Error', result.message || 'Failed to send OTP');
 }
 } catch (error) {
-   showAlert('Error', 'OTP Request Failed.');
+   triggerLocalNotification('Error', 'OTP Request Failed.');
 }
 };
 
   //verify OTP handle
   const handleVerifyOTP = async () => {
 if (!otp) {
-   showAlert('Error', 'please enter otp to verify');return;
+   triggerLocalNotification('Error', 'please enter otp to verify');return;
 }  
 try {
-  const response = await fetch('http://127.0.0.1:3000/api/verifyOTP', {
+  const response = await fetch(`${BASE_URL} /api/verifyOTP`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ otp,email}),
 });   
   const result = await response.json();
 if (response.ok) {
-   showAlert('Success', 'OTP verified, Enter new password');
+   triggerLocalNotification('Success', 'OTP verified, Enter new password');
    setModalVisible2(true);           
 } else {
-   showAlert('Error', result.message || 'OTP verification failed.');
+   triggerLocalNotification('Error', result.message || 'OTP verification failed.');
 }
 } catch (error) {
-   showAlert('Error', 'OTP verification failed.');
+   triggerLocalNotification('Error', 'OTP verification failed.');
 }
 };
 
@@ -68,22 +69,22 @@ if (response.ok) {
   const handlenewPassword = async () => {
   const isValidPassword = (pwd) =>/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{5,}$/.test(pwd);
   if (!password || !confirmPassword) {
-    showAlert('Error', 'All fields are required');return;
+    triggerLocalNotification('Error', 'All fields are required');return;
  }
   if (!isValidPassword(password)) {
-    showAlert('Weak Password', 'Password must have 5 characters, with atleast(1 capital & 1 small)letter & 1 number and 1 sign');return;
+    triggerLocalNotification('Weak Password', 'Password must have 5 characters, with atleast(1 capital & 1 small)letter & 1 number and 1 sign');return;
   }
 if (password !== confirmPassword) {
-    showAlert('Mismatch', 'Passwords do not match');return;
+    triggerLocalNotification('Mismatch', 'Passwords do not match');return;
 }
-  const res = await fetch('http://127.0.0.1:3000/api/newPassword', {
+  const res = await fetch(`${BASE_URL}/api/newPassword`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({email,password }),
 });
  const data = await res.json();
 if (!res.ok) throw new Error(data.message || 'Something went wrong');
-   showAlert('Success', 'Password has been reset');
+   triggerLocalNotification('Success', 'Password has been reset');
   router.push('/');
  };
   const paswordValue=(value)=>{
@@ -107,7 +108,7 @@ value={email}/>
 
 
 {/* Back Button for main screen*/}
-<TouchableOpacity onPress={() => router.push(goBack)} style={styles.backButton}>
+<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
 <Ionicons name="arrow-back" size={20} color="#f5dd90" />
 <Text style={styles.backText}>Back</Text>
 </TouchableOpacity>
@@ -137,7 +138,7 @@ value={email}/>
 <Text style={styles.buttonText}>Verify OTP</Text>
 </TouchableOpacity>
     {/* Back Button for OTP verification*/}
-<TouchableOpacity onPress={() => router.push(goBack)} style={styles.backButton}>
+<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
 <Ionicons name="arrow-back" size={20} color="#f5dd90" />
 <Text style={styles.backText}>Back</Text>
 </TouchableOpacity>
@@ -197,7 +198,7 @@ value={email}/>
 <TouchableOpacity style={styles.button} onPress={handlenewPassword}>
 <Text style={styles.buttonText}>Reset Password</Text>
 </TouchableOpacity>
-<TouchableOpacity onPress={() => router.push(goBack)} style={styles.backButton}>
+<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
 <Ionicons name="arrow-back" size={20} color="#f5dd90" />
 <Text style={styles.backText}>Back</Text>
 </TouchableOpacity>

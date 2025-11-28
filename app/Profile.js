@@ -1,12 +1,11 @@
 import {View, Text, TextInput, TouchableOpacity, StyleSheet, Pressable,ActivityIndicator,Modal} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
 import {getItem, removeItem } from '../utils/storage';
 import { showAlert } from '@/utils/showAlert';
 import { useRouter } from 'expo-router';
-import { goBack } from 'expo-router/build/global-state/routing';
-import { endAsyncEvent } from 'react-native/Libraries/Performance/Systrace';
+import { BASE_URL } from '@/utils/config';
+import { triggerLocalNotification } from '@/utils/notifications';
 
 export default function ProfileScreen() {
   const [user, setUser] = useState(null);
@@ -26,7 +25,7 @@ export default function ProfileScreen() {
   const fetchProfile = async () => {
     try {
   const token = await getItem('token'); 
-  const response = await fetch('http://127.0.0.1:3000/api/Profile', {
+  const response = await fetch(`${BASE_URL}/api/Profile`, {
     headers: { Authorization: token }
       });
   const data = await response.json();
@@ -44,9 +43,10 @@ export default function ProfileScreen() {
 const handleTempProfileUdate = async () => {
   setModalVisible(true);
 };
+
 const handleProfileUpdate = async () => {
 const token = await getItem('token'); 
-const response = await fetch('http://127.0.0.1:3000/api/UpdateProfile', {
+const response = await fetch(`${BASE_URL}/api/UpdateProfile`, {
     method: 'PUT',
     headers: {
   'Content-Type': 'application/json',
@@ -56,12 +56,11 @@ body: JSON.stringify({email,username}),
   });
 const result = await response.json();
   if (response.ok) {
-    showAlert('Success', 'Profile Update!'); 
-    // router.push(goBack); 
+    triggerLocalNotification('Success', 'Profile Update!'); 
     setModalVisible(false);
   } else {
     // Handle error
-    showAlert('Failed:',result.message);return;
+    triggerLocalNotification('Failed:',result.message);return;
   }
 };
 // .........profileupdate handle ends.......................
@@ -72,22 +71,22 @@ setModalVisible2(true);
 const handleUpdatePassword = async () =>{
   const isValidPassword = (pwd) =>/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{5,}$/.test(pwd);
   if (!password || !confirmPassword) {
-    showAlert('Error', 'All fields are required');return;
+    triggerLocalNotification('Error', 'All fields are required');return;
  }
   if (!isValidPassword(password)) {
-    showAlert('Weak Password', 'Password must have 5 characters, with atleast(1 capital & 1 small)letter & 1 number and 1 sign');return;
+    triggerLocalNotification('Weak Password', 'Password must have 5 characters, with atleast(1 capital & 1 small)letter & 1 number and 1 sign');return;
   }
 if (password !== confirmPassword) {
-    showAlert('Mismatch', 'Passwords do not match');return;
+    triggerLocalNotification('Mismatch', 'Passwords do not match');return;
 }
-  const res = await fetch('http://127.0.0.1:3000/api/newPassword', {
+  const res = await fetch(`${BASE_URL}/api/newPassword`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({email,password }),
 });
  const data = await res.json();
 if (!res.ok) throw new Error(data.message || 'Something went wrong');
-   showAlert('Success', 'Password has been reset');
+   triggerLocalNotification('Success', 'Password has been reset');
   setModalVisible2(false);
 };
 
@@ -112,7 +111,15 @@ if (!res.ok) throw new Error(data.message || 'Something went wrong');
   };
 
   return (
+    
     <View style={styles.container}>
+   <View style={{ position: 'absolute', top: 40, left: 20, zIndex: 10 }}>
+  <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+    <Ionicons name="arrow-back" size={20} color="#f5dd90" />
+    <Text style={styles.backText}>Back</Text>
+  </TouchableOpacity>
+</View>
+
     <View style={styles.profileHeader}>
     <Ionicons name="person-circle-outline" size={100} color="#f5dd90" />
     <Text style={styles.username}>{user?.username|| 'User'}</Text>
@@ -218,6 +225,10 @@ if (!res.ok) throw new Error(data.message || 'Something went wrong');
     <TouchableOpacity style={styles.button} onPress={handleUpdatePassword}>
     <Text style={styles.buttonText}>Save</Text>
     </TouchableOpacity>
+    <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+    <Ionicons name="arrow-back" size={20} color="#f5dd90" />
+    <Text style={styles.backText}>Back</Text>
+    </TouchableOpacity>
     </View>
     </View>
     </Modal>
@@ -226,6 +237,7 @@ if (!res.ok) throw new Error(data.message || 'Something went wrong');
     <Text style={styles.logoutText}>Logout</Text>
     </TouchableOpacity>
     </View>
+    
   );
 }
 

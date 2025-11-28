@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import { showAlert } from '@/utils/showAlert';
-import { Alert } from 'react-native';
 import { Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {  saveItem} from '../../utils/storage';
-import AsyncStorage from '@react-native-async-storage/async-storage';
- 
+import { BASE_URL } from '@/utils/config';
+import { triggerLocalNotification } from '../../utils/notifications';
+
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -18,7 +17,7 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
   if(!email || !password){
-    showAlert('Warning:','Please Fill Required Fields!');return;
+    triggerLocalNotification('Warning:','Please Fill Required Fields!');return;
   }
     if(handleLogin){
       setLoading(true);
@@ -28,7 +27,7 @@ export default function LoginScreen() {
       password: password,
     };
   
-    const response = await fetch('http://127.0.0.1:3000/api/login', {
+    const response = await fetch(`${BASE_URL}/api/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -42,11 +41,24 @@ export default function LoginScreen() {
     }
     const token =result.token;
     if (response.ok) {
-    await saveItem('token',token);  // Store JWT token
-   showAlert('Success', 'welcome!');
-     router.push('/(tabs)'); // Redirect to dashboard     
+    const agility=result.user.agility;
+
+   if(agility==="super"){
+    await saveItem('token',token);  
+    triggerLocalNotification('Success', ' Dear Admin Warmly Welcome!');
+    router.push('/(supr)');  
+   }
+   else if(agility==="normad"){
+   await saveItem('token',token); 
+   triggerLocalNotification('Success','Welcome');
+   router.push('/(tabs)');   
+   }  else if(agility==="staff"){
+    await saveItem('token',token);
+    triggerLocalNotification('Success','Dear Admin Warmly Welcome!');
+    router.push('/(staff)');
+  }
     } else {
-    showAlert('Error', result.message || 'Login failed.');
+    triggerLocalNotification('Error', result.message || 'Login failed.');
     }
   };
   

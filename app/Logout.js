@@ -1,15 +1,14 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { showAlert } from '@/utils/showAlert';
-import { goBack } from 'expo-router/build/global-state/routing';
 import { removeItem } from '../utils/storage';
+import { triggerLocalNotification } from '@/utils/notifications';
 
 export default function LogoutScreen() {
   const router = useRouter();
   const handleLogout = () => {
     removeItem('token');  // Remove JWT token
-    showAlert('Success', 'Logged out successfully!');
+    triggerLocalNotification('Success', 'Logged out successfully!');
     router.push('/(auth)');   
   };
   
@@ -23,7 +22,7 @@ export default function LogoutScreen() {
         <Text style={styles.buttonText}>Logout</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => router.push(goBack)}>
+      <TouchableOpacity onPress={() => router.back()}>
         <Text style={styles.link}>Cancel</Text>
       </TouchableOpacity>
     </View>

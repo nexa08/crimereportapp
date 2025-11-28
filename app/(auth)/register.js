@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import {View, Text, TextInput, TouchableOpacity, StyleSheet, Pressable,ActivityIndicator} from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { showAlert } from '@/utils/showAlert';
+import { BASE_URL } from '@/utils/config';
+import { triggerLocalNotification } from '@/utils/notifications';
   
 export default function RegisterScreen() {
   const [username, setFullName] = useState('');
@@ -18,18 +19,19 @@ const handleRegister = async () => {
   if(handleRegister){
     setLoading(true);
   }
-console.log('Register button pressed');
 const userData = {
   username: username,
   email: email,
   password: password,
+  agility: "normad",
   };
+  console.log('info',userData);
 const isValidPassword = (pwd) =>/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{5,}$/.test(pwd);
   if (!isValidPassword(password)) {
-    showAlert('Weak Password', 'Password must have 5 characters, with atleast(1 capital & 1 small)letter & 1 number and 1 sign');return;
+    triggerLocalNotification('Weak Password', 'Password must have 5 characters, with atleast(1 capital & 1 small)letter & 1 number and 1 sign');return;
   }
   // Send data to backend (Node.js API)
-  const response = await fetch('http://127.0.0.1:3000/api/register', {
+  const response = await fetch(`${BASE_URL}/api/register`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -43,11 +45,11 @@ if(response){
 }
   if (response.ok) {
     // Registration successful
-    showAlert('Success', 'Account created!'); 
+    triggerLocalNotification('Success', 'Account created!'); 
     router.push('/'); // Redirect after successful registration 
   } else {
     // Handle error
-    showAlert('Failed:',result.message);
+    triggerLocalNotification('Failed:',result.message);
   }
 };
   const paswordValue=(value)=>{
